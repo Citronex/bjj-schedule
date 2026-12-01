@@ -14,7 +14,9 @@ A single-file, static schedule app for Evolution Grappling Academy (Beacon and F
 - Correct alternating Beacon fundamentals rotation, anchored to the Saturday, September 12, 2026 Gi class, using calendar dates to remain stable across daylight-saving changes.
 - Academy logos on class cards and beside the page title.
 
-The schedule currently lists adult classes and open mats. Kids classes are excluded.
+The schedule currently lists adult classes and open mats. Kids classes are excluded. Adult entries were reviewed against the academy schedule images on November 30, 2026. Beacon’s Thursday women’s class appears beginning December 3, 2026.
+
+Run calendar checks with `node --test tests/test_schedule_app.cjs` (Node.js 22).
 
 ## Schedule monitoring
 

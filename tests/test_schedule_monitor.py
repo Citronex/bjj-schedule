@@ -41,6 +41,35 @@ class ScheduleMonitorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 monitor.resolve_url(source, lambda url: html)
 
+    def test_filename_independent_discovery_uses_largest_lazy_image(self):
+        source = {'page': 'https://example.com/schedule/', 'image_class': 'aligncenter',
+                  'image_path_pattern': r'/uploads/.*\.png$'}
+        html = b'''<img src="/uploads/header.png">
+          <img class="aligncenter wp-image-99" src="/placeholder.gif"
+               data-src="/uploads/random-300.png"
+               data-srcset="/uploads/random-300.png 300w, /uploads/random.png 1500w">'''
+        self.assertEqual(monitor.resolve_url(source, lambda url: html),
+                         'https://example.com/uploads/random.png')
+
+    def test_ordered_cdn_schedules_follow_replacement_and_guard_count(self):
+        source = {'page': 'https://example.com/schedule/', 'image_class': 'alignnone',
+                  'image_path_pattern': r'\.png$', 'allowed_image_hosts': ['cdn.example.com'],
+                  'expected_image_count': 4, 'image_index': 0}
+        html = ''.join(f'<img class="alignnone" src="https://cdn.example.com/{name}.png">'
+                       for name in ['replacement', 'kids', 'striking', 'fishkill']).encode()
+        self.assertEqual(monitor.resolve_url(source, lambda url: html),
+                         'https://cdn.example.com/replacement.png')
+        source['image_index'] = 3
+        self.assertEqual(monitor.resolve_url(source, lambda url: html),
+                         'https://cdn.example.com/fishkill.png')
+        with self.assertRaises(ValueError):
+            monitor.resolve_url(source, lambda url: html + b'<img class="alignnone" src="https://cdn.example.com/extra.png">')
+
+    def test_unapproved_srcset_host_is_rejected(self):
+        source = {'page': 'https://example.com/', 'image_path_pattern': r'\.png$'}
+        with self.assertRaises(ValueError):
+            monitor.resolve_url(source, lambda url: b'<img src="/schedule.png" srcset="https://other.example/schedule.png 2000w">')
+
     def test_metadata_does_not_trigger_change(self):
         image = Image.new('RGB', (100, 100), 'white')
         info = PngImagePlugin.PngInfo()

@@ -33,33 +33,48 @@ def fetch(url):
 
 
 class ScheduleImages(HTMLParser):
-    def __init__(self, page, pattern):
+    def __init__(self, page, pattern, image_class=None, allowed_hosts=None):
         super().__init__()
         self.page = page
         self.pattern = re.compile(pattern, re.I)
-        self.urls = set()
+        self.image_class = image_class
+        self.allowed_hosts = allowed_hosts or [urlparse(page).hostname]
+        self.urls = []
 
     def handle_starttag(self, tag, attrs):
         if tag != 'img':
             return
         attrs = dict(attrs)
+        if self.image_class and self.image_class not in attrs.get('class', '').split():
+            return
         src = attrs.get('data-src') or attrs.get('src', '')
         url = urljoin(self.page, src)
-        if self.pattern.search(urlparse(url).path):
-            # Use the img source (full size on this WordPress page), not thumbnails.
-            if urlparse(url).scheme != 'https' or urlparse(url).hostname != urlparse(self.page).hostname:
-                raise ValueError('Unexpected schedule image host; review source configuration')
-            self.urls.add(url)
+        if not self.pattern.search(urlparse(url).path):
+            return
+        # Prefer the largest advertised width; never guess a full-size URL.
+        candidates = []
+        for candidate in (attrs.get('data-srcset') or attrs.get('srcset', '')).split(','):
+            parts = candidate.split()
+            if len(parts) == 2 and re.fullmatch(r'\d+w', parts[1]):
+                candidates.append((int(parts[1][:-1]), urljoin(self.page, parts[0])))
+        if candidates:
+            url = max(candidates, key=lambda item: item[0])[1]
+        if urlparse(url).scheme != 'https' or urlparse(url).hostname not in self.allowed_hosts:
+            raise ValueError('Unexpected schedule image host; review source configuration')
+        if url not in self.urls:
+            self.urls.append(url)
 
 
 def resolve_url(source, fetcher):
     if not source.get('page'):
         return source['url']
-    parser = ScheduleImages(source['page'], source['image_path_pattern'])
+    parser = ScheduleImages(source['page'], source['image_path_pattern'],
+                            source.get('image_class'), source.get('allowed_image_hosts'))
     parser.feed(fetcher(source['page']).decode('utf-8'))
-    if len(parser.urls) != 1:
-        raise ValueError(f'Expected one schedule image on page, found {len(parser.urls)}; no fallback to old URL')
-    return next(iter(parser.urls))
+    expected = source.get('expected_image_count', 1)
+    if len(parser.urls) != expected:
+        raise ValueError(f'Expected {expected} schedule images on page, found {len(parser.urls)}; no fallback to old URL')
+    return parser.urls[source.get('image_index', 0)]
 
 
 def decode(data):
