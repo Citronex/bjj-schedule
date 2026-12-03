@@ -71,10 +71,7 @@
     button { min-height:44px; min-width:44px; touch-action:manipulation }
     button:focus-visible, .jitsuka-link:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
     .calendar-tools { display:grid; gap:10px; min-width:0; max-width:100% }
-    .view-controls { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; align-items:center; gap:12px }
-    .view-controls.links-wrapped { grid-template-columns:max-content 1fr }
-    .view-controls.links-wrapped .community-links { grid-column:1 / -1; grid-row:2 }
-    .view-controls.links-wrapped #today { grid-column:2; grid-row:1; justify-self:end }
+    .view-controls { display:flex; justify-content:space-between; align-items:center; gap:12px }
     .jitsuka-link { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:6px 9px; border:1px solid #62775b; border-radius:11px; color:#e8efdf; background:#293b28; text-decoration:none; touch-action:manipulation }
     .jitsuka-link:hover { background:#354c33; border-color:#a3b695 }
     .jitsuka-mark { font-size:26px; font-weight:800; line-height:1; letter-spacing:-.06em }
@@ -125,11 +122,6 @@
       <p class="sub">Adult classes and open mats, by day or week. Gi and No-Gi fundamentals rotate automatically with the date.</p>
     </div>
     <div class="calendar-tools">
-      <div class="view-controls">
-        <div class="view-switch" role="group" aria-label="Calendar view">
-          <button data-view="day" aria-pressed="false">Day</button>
-          <button data-view="week" aria-pressed="true">Week</button>
-        </div>
         <div class="community-links">
         <a class="jitsuka-link" href="https://citronex.github.io/jitsuka/" target="_blank" rel="noopener noreferrer" aria-label="Jitsuka — Build your game (opens in a new tab)">
           <span class="jitsuka-mark" aria-hidden="true">j.</span>
@@ -139,6 +131,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515c-.211.375-.457.88-.626 1.281a18.27 18.27 0 0 0-5.418 0 12.64 12.64 0 0 0-.635-1.281A19.736 19.736 0 0 0 3.86 4.37C.765 8.958-.074 13.432.346 17.843a19.9 19.9 0 0 0 5.993 3.03c.483-.659.914-1.358 1.286-2.095a12.97 12.97 0 0 1-2.025-.983c.17-.124.336-.254.496-.388 3.904 1.825 8.143 1.825 12.001 0 .162.134.328.264.496.388-.644.389-1.32.718-2.025.983.372.737.803 1.436 1.286 2.095a19.84 19.84 0 0 0 6.002-3.03c.5-5.113-.838-9.546-3.539-13.473ZM8.02 15.139c-1.182 0-2.152-1.085-2.152-2.419s.949-2.419 2.152-2.419c1.204 0 2.174 1.095 2.153 2.419 0 1.334-.949 2.419-2.153 2.419Zm7.96 0c-1.183 0-2.153-1.085-2.153-2.419s.949-2.419 2.153-2.419c1.203 0 2.173 1.095 2.152 2.419 0 1.334-.949 2.419-2.152 2.419Z"/></svg>
           <span>Morningmania</span>
         </a>
+        </div>
+      <div class="view-controls">
+        <div class="view-switch" role="group" aria-label="Calendar view">
+          <button data-view="day" aria-pressed="false">Day</button>
+          <button data-view="week" aria-pressed="true">Week</button>
         </div>
         <button id="today">Today</button>
       </div>
@@ -297,16 +294,6 @@
     if(group==='type') typeFilter=button.dataset.value;
     render();
   }));
-  const viewControls=document.querySelector('.view-controls');
-  const communityLinks=document.querySelector('.community-links');
-  const viewSwitch=document.querySelector('.view-switch');
-  const todayButton=document.getElementById('today');
-  const controlsObserver=new ResizeObserver(()=>{
-    const gap=parseFloat(getComputedStyle(viewControls).columnGap)||0;
-    const needed=viewSwitch.getBoundingClientRect().width+communityLinks.getBoundingClientRect().width+todayButton.getBoundingClientRect().width+2*gap;
-    viewControls.classList.toggle('links-wrapped',needed>viewControls.clientWidth);
-  });
-  [viewControls,communityLinks,viewSwitch,todayButton].forEach(element=>controlsObserver.observe(element));
   render();
 </script>
 </body>

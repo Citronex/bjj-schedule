@@ -27,7 +27,6 @@ function loadApp(mobile = false) {
       querySelector: () => element(),
     },
     window: { matchMedia: () => ({ matches: mobile, addEventListener(event, callback) { onBreakpointChange = callback; } }) },
-    ResizeObserver: class { observe() {} },
     Intl,
   });
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
